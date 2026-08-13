@@ -1,0 +1,19 @@
+# Pin line endings for the installer so they cannot drift with whoever's editor or
+# core.autocrlf setting touches them next.
+#
+# The repo root sets "*.bat eol=crlf" already; this restates it locally and adds the
+# rest, because getting it wrong on a batch file is a functional bug rather than a
+# cosmetic one. cmd.exe resolves `goto` labels while reading the file, and an LF-only
+# batch file can fail to find a label that is plainly there. Setup-DDS2SDK.bat uses
+# `goto :console`, so it is exactly the shape that breaks.
+#
+# Everything else follows the convention already in this repo (Scripts\*.ps1,
+# MIF_COOKED_EDITOR_CHANGES.md, docs\*.md): LF, no BOM.
+
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+*.ps1   text eol=lf
+*.psm1  text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf

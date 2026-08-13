@@ -1,0 +1,164 @@
+DDS2 COOKED EDITOR SDK - INSTALLER
+==================================
+
+WHAT THIS IS
+------------
+The setup tool for the DDS2 Cooked Editor SDK. It wires the SDK to your PC:
+finds your game, connects the project to the engine, turns on the modkit
+features, pulls the modding plugins, and builds the editor.
+
+This download is the INSTALLER ONLY. It is not the engine and not the game.
+
+
+BEFORE YOU START
+----------------
+You need:
+
+  * Windows 10 or 11, 64-bit
+  * Drug Dealer Simulator 2 installed (Steam, Epic and GOG all work)
+  * The DDS2 Cooked Editor SDK - the engine and the game project
+  * Visual Studio 2022 with "Desktop development with C++"
+    (the free Community edition is fine, so is Build Tools)
+  * About 60 GB free
+
+Missing Visual Studio is not fatal. The installer sets everything else up,
+tells you exactly which components to install, and skips the build. Install
+them and run it again.
+
+
+HOW TO USE IT
+-------------
+1. Make a folder for the SDK. C:\DDS2SDK is ideal. It can be completely
+   empty - the installer downloads the engine and the game project for you.
+
+   Extract this download into it, so you end up with:
+
+       C:\DDS2SDK\
+           modkit\           <-- from this download
+               installer\
+               sdk-overlay\
+
+   If you ALREADY have the SDK, extract into the folder you already have,
+   the one holding the Engine and the game project. It will use those
+   instead of downloading them again.
+
+2. Double-click:   modkit\installer\Setup-DDS2SDK.bat
+
+3. Press "Set up my SDK".
+
+   If anything is missing it offers to download it. The game project is a
+   public repo and needs no account; the engine needs your GitHub account
+   linked to Epic, and there is a "Connect GitHub" button that walks you
+   through it.
+
+That is it. If it cannot find something it will ask, and if something is
+wrong it will say what and how to fix it.
+
+EXTRACT SOMEWHERE SHORT. C:\DDS2SDK is ideal. Unreal creates very deeply
+nested folders and a long path runs into Windows' 260-character limit, which
+shows up as a confusing failure part-way through a build rather than a clear
+error.
+
+
+HOW LONG IT TAKES
+-----------------
+Everything except the build takes seconds. The build is the long part - it
+tells you its estimate for YOUR PC before it starts:
+
+  fast desktop (20 parallel compiles)   about 40 minutes
+  typical 16 GB PC                      about 1.5 hours
+  laptop, or low on memory              3 hours or more
+
+You can keep using the PC while it runs. Later builds only redo what changed
+and are far quicker - the long wait happens once.
+
+If now is not the time, tick "Set everything up but do not compile yet" in
+Options and run it again later.
+
+
+ABOUT THE "UNREAL ENGINE GITHUB GROUP"
+--------------------------------------
+You may see a note about not being in the Unreal Engine GitHub organisation.
+
+You need this to download the ENGINE half of the SDK, and to check whether a
+newer engine build exists. Epic gates Unreal Engine behind a free GitHub
+organisation invite, and the engine is Unreal Engine. That is also why the
+engine download is private: Epic only allows it to be shared with people who
+have accepted their licence, and the invite is how you show you have.
+
+Once you are in, the installer downloads the engine for you - about 8 GB in
+five parts, which it joins and extracts to roughly 18.5 GB. Allow around 27 GB
+free while it works. A dropped connection resumes rather than starting over.
+
+The game-project half is a public repo, so the installer fetches that part
+whether or not you have an account. It is the engine that needs the invite.
+
+If you want it, it is free and takes about two minutes. Press "Connect GitHub"
+in the installer and it walks you through all six steps, with a live check at
+the top that tells you the moment it has worked.
+
+Doing it by hand instead:
+
+  1. Link your GitHub account:  https://www.unrealengine.com/ue-on-github
+  2. Accept the invite:         https://github.com/settings/organizations
+
+Step 2 is the one people miss. GitHub EMAILS you the invitation to join
+@EpicGames and it EXPIRES AFTER SEVEN DAYS - until you click "Join @EpicGames"
+nothing is linked, no matter how many times you redo step 1.
+
+Getting a 404? You are signed in to GitHub as a different account than the one
+you linked.
+
+
+UPDATING THIS INSTALLER LATER
+-----------------------------
+Re-download it and extract over the top. Your settings and your project are
+not touched.
+
+(If you obtained the SDK by cloning it with git instead, the installer
+updates itself on launch and you can ignore this.)
+
+
+IS IT SAFE TO RUN TWICE?
+------------------------
+Yes. Every step is designed to be repeated - re-running is the normal way to
+update. Every file it changes is backed up next to the original first, as
+<name>.pre-install-<date>.bak
+
+It never touches your Content folder, your mods, your saves, or any plugin
+you have edited yourself.
+
+
+ABOUT THE VIRUS SCAN
+--------------------
+One heuristic engine out of 65 calls this a "downloader". It is not wrong
+about what the tool does, only about why: it is PowerShell, and it downloads
+the SDK for you. Every major engine reports it clean.
+
+If you look at the sandbox report you will also see it flagged for touching
+credentials, writing the registry, and creating a startup item. Precisely:
+
+  * It asks git for your GitHub token ONLY when it needs to download the
+    engine - the engine is on a private release, because Epic only allow
+    Unreal Engine to be shared with people who accepted their licence. It
+    uses the same token git already uses. It is never written to disk, never
+    logged, and never sent anywhere except GitHub. If you already have the
+    engine, it is never asked for at all.
+  * The registry write is the engine registration Unreal itself requires,
+    under HKCU\SOFTWARE\Epic Games\Unreal Engine\Builds.
+  * The "startup item" is the desktop shortcut for the editor.
+  * The DLLs it drops in your temp folder are PowerShell compiling two small
+    helpers for the window - that is what Add-Type does.
+
+Every file in this download is plain readable text. Read any of it.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+Every run writes a full log to:   modkit\installer\logs\
+
+That log is the single most useful thing to attach to a bug report - it
+records the exact version, your hardware, and every decision it made.
+
+The window's title bar shows the installer version and build, e.g.
+"v1.1.0  a1b2c3d". Include that too.

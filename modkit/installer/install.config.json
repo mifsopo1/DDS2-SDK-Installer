@@ -1,0 +1,106 @@
+{
+  "_comment": "Defaults for Install-DDS2SDK.ps1. Every value here can be overridden by a command-line parameter. Edit this file to re-point the installer at a fork without touching the scripts.",
+
+  "_versionNote": "Installer version, shown in the window and the console banner. Bump it in the same commit as a user-visible change so a bug report names something specific.",
+  "installer": {
+    "version": "1.2.0"
+  },
+
+  "sdk": {
+    "displayName": "DDS2 Cooked Editor SDK",
+    "projectName": "DrugDealerSimulator2",
+    "editorTarget": "DrugDealerSimulator2Editor",
+    "engineBranch": "BrandoCookedEditor-UE5.3.2",
+    "engineRepo": "https://github.com/631Brando/UnrealEngine.git",
+    "engineRepoApi": "https://api.github.com/repos/631Brando/UnrealEngine/releases/latest",
+    "engineReleasesUrl": "https://github.com/631Brando/UnrealEngine/releases"
+  },
+
+  "_projectNote": "The game-project half of the SDK. This repo is PUBLIC - no GitHub account is needed to clone it, which is why the installer can fetch this half for anyone. folderName is the directory it lands in under the SDK root.",
+  "project": {
+    "repo": "https://github.com/631Brando/DDS2_CookedEditorSDK_GameProject.git",
+    "branch": "main",
+    "folderName": "Game"
+  },
+
+  "_engineDownloadNote": "The engine half is a PREBUILT Installed Build (~18.5 GB), NOT the source fork at sdk.engineRepo - cloning that pulls a 34 GB history and still leaves you needing a full engine compile. It has to be published as release assets, and it has to be published on the PRIVATE engine repo: the engine is Unreal Engine, and Epic's licence only permits Engine Code to reach people who have accepted it. GitHub organisation membership is Epic's proof of that, so a private release is the gate, not an inconvenience. Publishing it publicly would breach the licence. GitHub caps a release asset at 2 GB, so split it into parts - the installer joins them in sorted order, which is why the part suffix must sort correctly (.001, .002 ... or part01, part02). Downloads are authenticated with the user's own git credential. directUrl overrides all of this if the engine is ever hosted elsewhere.",
+  "engineDownload": {
+    "enabled": true,
+    "directUrl": null,
+    "releaseApi": "https://api.github.com/repos/631Brando/UnrealEngine/releases/latest",
+    "assetPattern": "\\.zip$|\\.zip\\.part[0-9]+$|\\.zip\\.[0-9]{3}$|\\.7z$|\\.7z\\.[0-9]{3}$",
+    "approxSizeGB": 8,
+    "extractsToGB": 19
+  },
+
+  "game": {
+    "steamAppId": "1708850",
+    "steamFolderName": "Drug Dealer Simulator 2",
+    "paksRelativePath": "DrugDealerSimulator2\\Content\\Paks",
+    "sentinelPak": "pakchunk0-Windows.utoc"
+  },
+
+  "plugins": [
+    {
+      "name": "MifBridge",
+      "url": "https://github.com/mifsopo1/MifBridge.git",
+      "branch": "master",
+      "description": "Localhost HTTP bridge that lets an AI agent drive the editor"
+    },
+    {
+      "name": "MifKismetReconstructor",
+      "url": "https://github.com/mifsopo1/MifKismetReconstructor.git",
+      "branch": "master",
+      "description": "Rebuilds editable K2 graphs from cooked Kismet bytecode"
+    },
+    {
+      "name": "ElectronicNodes",
+      "url": "https://github.com/hugoattal/ElectronicNodes.git",
+      "branch": "master",
+      "description": "Right-angle wiring in Blueprint and Material graphs (enabled in the .uproject, so it is fetched rather than shipped)"
+    }
+  ],
+
+  "_optionalPluginsNote": "Editor conveniences, not dependencies. Nothing needs them to open the project or to mod. They are Marketplace products, so the installer does not redistribute them - it reports whether you have them and where to get them. Anything with a public repo can be listed in 'plugins' above instead and fetched automatically.",
+
+  "optionalPlugins": [
+    {
+      "name": "BlueprintAssist",
+      "description": "Keyboard-driven Blueprint editing and auto-formatting",
+      "url": "https://www.fab.com/listings/9e895371-fa3a-471c-8733-7860d6f341ff",
+      "paid": true
+    },
+    {
+      "name": "ElectronicNodes",
+      "description": "Right-angle wiring in Blueprint and Material graphs",
+      "url": "https://github.com/hugoattal/ElectronicNodes",
+      "paid": false
+    },
+    {
+      "name": "NS_BlueprintToText",
+      "description": "Dumps Blueprint graphs to readable text",
+      "url": "",
+      "paid": false
+    }
+  ],
+
+  "tools": {
+    "retoc": {
+      "repoApi": "https://api.github.com/repos/trumank/retoc/releases/latest",
+      "homepage": "https://github.com/trumank/retoc",
+      "assetMatch": "win"
+    },
+    "fmodel": {
+      "repoApi": "https://api.github.com/repos/4sval/FModel/releases/latest",
+      "homepage": "https://fmodel.app",
+      "assetMatch": "FModel"
+    }
+  },
+
+  "build": {
+    "configuration": "Development",
+    "platform": "Win64",
+    "gbPerCompileAction": 1.5,
+    "minFreeDiskGB": 60
+  }
+}

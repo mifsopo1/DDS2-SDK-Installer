@@ -1,0 +1,12 @@
+# Per-run transcripts. Useful to the person debugging their own install, never to the repo.
+logs/
+
+# Windows Sandbox test output.
+tests/sandbox-results/
+
+# Answers remembered between runs on one machine (currently the game path).
+install.state.json
+
+# Provenance stamp written into release packages by Scripts\New-InstallerPackage.ps1.
+# Generated per package, never committed.
+installer.stamp.json
