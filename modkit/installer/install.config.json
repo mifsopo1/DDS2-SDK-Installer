@@ -3,7 +3,7 @@
 
   "_versionNote": "Installer version, shown in the window and the console banner. Bump it in the same commit as a user-visible change so a bug report names something specific.",
   "installer": {
-    "version": "1.2.0"
+    "version": "1.2.1"
   },
 
   "sdk": {
@@ -40,24 +40,20 @@
     "sentinelPak": "pakchunk0-Windows.utoc"
   },
 
+  "_previousUrlsNote": "A plugin's previousUrls are addresses it used to be fetched from. A checkout whose origin is one of them is reported as moved and left exactly as it is, instead of failing to fetch on every run: MifBridge's original repo went private, and its free DDS2 edition is published at MifBridge-dds2 with a history of its own, so no fast-forward joins the two. A fork someone points origin at is not listed, so it keeps updating as before.",
   "plugins": [
     {
       "name": "MifBridge",
-      "url": "https://github.com/mifsopo1/MifBridge.git",
-      "branch": "master",
-      "description": "Localhost HTTP bridge that lets an AI agent drive the editor"
+      "url": "https://github.com/mifsopo1/MifBridge-dds2.git",
+      "branch": "main",
+      "description": "Localhost HTTP bridge that lets an AI agent drive the editor (the free DDS2 edition, MIT)",
+      "previousUrls": ["https://github.com/mifsopo1/MifBridge.git"]
     },
     {
       "name": "MifKismetReconstructor",
       "url": "https://github.com/mifsopo1/MifKismetReconstructor.git",
       "branch": "master",
       "description": "Rebuilds editable K2 graphs from cooked Kismet bytecode"
-    },
-    {
-      "name": "ElectronicNodes",
-      "url": "https://github.com/hugoattal/ElectronicNodes.git",
-      "branch": "master",
-      "description": "Right-angle wiring in Blueprint and Material graphs (enabled in the .uproject, so it is fetched rather than shipped)"
     }
   ],
 
@@ -69,12 +65,6 @@
       "description": "Keyboard-driven Blueprint editing and auto-formatting",
       "url": "https://www.fab.com/listings/9e895371-fa3a-471c-8733-7860d6f341ff",
       "paid": true
-    },
-    {
-      "name": "ElectronicNodes",
-      "description": "Right-angle wiring in Blueprint and Material graphs",
-      "url": "https://github.com/hugoattal/ElectronicNodes",
-      "paid": false
     },
     {
       "name": "NS_BlueprintToText",

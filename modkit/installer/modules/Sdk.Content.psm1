@@ -8,6 +8,24 @@
 # Git plugins
 # ---------------------------------------------------------------------------------
 
+function ConvertTo-RepoKey {
+    <#
+      One spelling for one repository, so two addresses can be compared.
+
+      https://github.com/o/r.git, https://github.com/o/r/, git@github.com:o/r.git and a URL
+      carrying a token all name the same repository, and all come out as github.com/o/r.
+      Only ever compared - nothing is fetched from the result.
+    #>
+    param([string]$Url)
+    $key = "$Url".Trim().ToLowerInvariant()
+    $key = $key -replace '^[a-z][a-z0-9+.-]*://', ''
+    $key = $key -replace '^[^@/]+@', ''
+    $key = $key -replace '^([^/:]+):', '$1/'
+    $key = $key.TrimEnd('/')
+    $key = $key -replace '\.git$', ''
+    return $key
+}
+
 function Sync-GitPlugin {
     <#
       Clones a plugin, or fast-forwards it if it is already there.
@@ -31,6 +49,8 @@ function Sync-GitPlugin {
         [Parameter(Mandatory = $true)][string]$Name,
         [Parameter(Mandatory = $true)][string]$Url,
         [Parameter(Mandatory = $true)][string]$Branch,
+        # Addresses this plugin used to be fetched from (install.config.json previousUrls).
+        [string[]]$PreviousUrls,
         # Never touch a dirty working tree at all, not even to offer.
         [switch]$NoStash,
         [switch]$Assume
@@ -46,6 +66,21 @@ function Sync-GitPlugin {
             Write-Detail $result.Output
             return [pscustomobject]@{ Name = $Name; Status = 'CloneFailed'; Detail = $result.Output }
         }
+
+        # A clone that exits 0 proves only that git found a repository, not that it holds a
+        # plugin. ElectronicNodes was fetched this way for every user and its repository has
+        # never contained anything but a README, so the run printed a green tick for a plugin
+        # that did not exist. Unreal only loads a folder carrying a .uplugin, so that is what
+        # is checked. It is a warning, not a failure: nothing here is needed to open the project.
+        $uplugin = Get-ChildItem -LiteralPath $target -Filter '*.uplugin' -File -Force -ErrorAction SilentlyContinue |
+                   Select-Object -First 1
+        if (-not $uplugin) {
+            Write-Warn "$Name - the repository was cloned but contains no Unreal plugin"
+            Write-Detail "There is no .uplugin in $target, so Unreal will not load it."
+            Write-Detail "The address in install.config.json may be wrong, or the project may no longer publish its source there."
+            return [pscustomobject]@{ Name = $Name; Status = 'NoPlugin'; Detail = $target }
+        }
+
         Write-Ok "$Name - cloned ($Branch)"
         return [pscustomobject]@{ Name = $Name; Status = 'Cloned'; Detail = $null }
     }
@@ -54,6 +89,32 @@ function Sync-GitPlugin {
         Write-Warn "$Name - folder exists but is not a git checkout; leaving it alone"
         Write-Detail "Delete '$target' and re-run to switch it to a tracked checkout."
         return [pscustomobject]@{ Name = $Name; Status = 'NotAGitRepo'; Detail = $target }
+    }
+
+    # A plugin can move. MifBridge did: the repo this installer used to clone went private,
+    # and its free DDS2 edition is published at a new address with a history of its own. A
+    # checkout whose origin is a retired address can never fetch again, so every run ended in
+    # "fetch failed (offline?)" - wrong about the cause, and silent about the fix. Nor is it a
+    # fast-forward away, so there is nothing to update in place. Say what happened and leave
+    # the copy exactly as it is: it still works, and it may hold someone's edits. Only the
+    # addresses in previousUrls count, so a modder who points origin at a fork of their own
+    # keeps updating as before. This runs before the dirty-tree check on purpose - offering to
+    # stash someone's edits so as to update from an address that cannot answer is no offer.
+    if ($PreviousUrls) {
+        $origin = Invoke-Git -RepoPath $target -Arguments @('remote', 'get-url', 'origin')
+        if ($origin.ExitCode -eq 0) {
+            $originUrl = "$($origin.Output)".Trim()
+            $originKey = ConvertTo-RepoKey $originUrl
+            $retired = @($PreviousUrls | Where-Object { (ConvertTo-RepoKey $_) -eq $originKey })
+            if ($retired.Count -gt 0 -and (ConvertTo-RepoKey $Url) -ne $originKey) {
+                Write-Warn "$Name - it has moved, so this copy is not updated"
+                Write-Detail "This copy came from: $originUrl"
+                Write-Detail "$Name is now fetched from: $Url"
+                Write-Detail 'Your copy is left exactly as it is, and it still works.'
+                Write-Detail "To switch, move '$target' out of the Plugins folder (or delete it), then run this again."
+                return [pscustomobject]@{ Name = $Name; Status = 'Moved'; Detail = $originUrl }
+            }
+        }
     }
 
     $status = Invoke-Git -RepoPath $target -Arguments @('status', '--porcelain')

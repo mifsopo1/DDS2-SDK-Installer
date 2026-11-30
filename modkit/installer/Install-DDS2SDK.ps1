@@ -586,11 +586,18 @@ else {
     if (-not (Test-Path -LiteralPath $PluginsRoot)) { New-Item -ItemType Directory -Path $PluginsRoot -Force | Out-Null }
     foreach ($plugin in $Config.plugins) {
         Write-Info "$($plugin.name) - $($plugin.description)"
-        $result = Sync-GitPlugin -PluginsRoot $PluginsRoot -Name $plugin.name -Url $plugin.url `
-                                 -Branch $plugin.branch -Assume:$Assume
+        # previousUrls is newer than some installer folders. An older Sdk.Content.psm1 has no
+        # -PreviousUrls, and handing it one would end the run, so it is passed only when the
+        # function loaded here takes it - a folder can hold a newer script beside an older module.
+        $syncArgs = @{ PluginsRoot = $PluginsRoot; Name = $plugin.name; Url = $plugin.url; Branch = $plugin.branch }
+        if ($plugin.PSObject.Properties.Name -contains 'previousUrls' -and
+            (Get-Command Sync-GitPlugin).Parameters.ContainsKey('PreviousUrls')) {
+            $syncArgs.PreviousUrls = @($plugin.previousUrls)
+        }
+        $result = Sync-GitPlugin @syncArgs -Assume:$Assume
         Add-Summary $plugin.name $result.Status
     }
-    Write-Detail 'Both plugins are EnabledByDefault, so no .uproject edit is needed.'
+    Write-Detail 'These plugins are EnabledByDefault, so no .uproject edit is needed.'
 
     # MifBridge spans Unreal and Blender. Cloning the UE plugin sets up one half; without
     # the addon the bridge has nothing to talk to and looks broken.
