@@ -236,6 +236,27 @@ oceanology.modkit.DrawWaterSurface
 If a cvar prints `LastSetBy: Constructor`, the code is there but your ini is not applying —
 check `Saved\Config\WindowsEditor`, which overrides `Config\Default*.ini`.
 
+### "Illegal characters in path" at step 0 (fixed after v1.2.0)
+
+If a run ends immediately with `Resolve-Path : Illegal characters in path` and **0 of 15 steps
+completed**, the SDK folder was a **drive root** such as `D:\`.
+
+Windows treats a backslash immediately before a closing quote as an escape character, so the GUI's
+`"D:\"` arrived at the console script as `D:"`. Worse, because that quote never closed, it swallowed
+the arguments that followed it - `-EngineRoot` arrived empty as well:
+
+    SdkRoot=[D:" -EngineRoot D:\UE532]     EngineRoot=[]
+
+Nothing is applied when this happens: the run dies before step 1, so the SDK is untouched.
+
+Fixed by passing every path through `Get-QuotedArg`, which doubles a trailing run of backslashes -
+a no-op for any path that does not end in one. `Install-DDS2SDK.ps1` additionally recovers a
+mangled value rather than dying, so an older GUI keeps working against a newer console script.
+
+To run it by hand on an unfixed copy, leave the drive root **unquoted**:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File "<sdk>\modkit\installer\Install-DDS2SDK.ps1" -SdkRoot D:\ -EngineRoot "D:\UE532" -ProjectRoot "D:\DDS2SDK\Game" -Unattended -UpdateOnly
+
 ---
 
 ## The companion tool — DDS2 Mod Manager

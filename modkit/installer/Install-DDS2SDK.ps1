@@ -167,6 +167,22 @@ if (-not (Test-Path -LiteralPath $ConfigPath)) {
 $Config = (Get-Content -LiteralPath $ConfigPath -Raw) | ConvertFrom-Json
 
 if (-not $SdkRoot) { $SdkRoot = Get-DefaultSdkRoot -StartPath $InstallerRoot -ProjectName $Config.sdk.projectName }
+
+# A caller that wrapped a trailing backslash in quotes breaks badly: Windows treats that
+# backslash as escaping the closing quote, the quote never closes, and the child receives the
+# REST OF THE COMMAND LINE glued on -
+#     SdkRoot=[D:" -EngineRoot D:\UE532]   with EngineRoot arriving EMPTY.
+# Recover instead of dying on Resolve-Path, so an OLDER GUI keeps working against a NEWER
+# console script - users update the two at different times. Recovery is PARTIAL: SdkRoot can
+# be salvaged, the arguments it swallowed cannot, and those get re-derived below.
+# Harmless for a correctly-quoted path.
+if ($SdkRoot) {
+    $SdkRoot = $SdkRoot.Trim()
+    if ($SdkRoot -match '^(.*?)"\s') { $SdkRoot = $Matches[1] }
+    $SdkRoot = $SdkRoot.Trim('"')
+    if ($SdkRoot -match '^[A-Za-z]:$') { $SdkRoot = $SdkRoot + '\' }
+}
+
 $SdkRoot = (Resolve-Path -LiteralPath $SdkRoot).Path
 
 $Stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')

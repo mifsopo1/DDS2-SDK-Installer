@@ -817,20 +817,38 @@ function Read-InstallerLine {
 # ---------------------------------------------------------------------------------
 # Running
 # ---------------------------------------------------------------------------------
+function Get-QuotedArg {
+    <#
+    .SYNOPSIS
+        Quote a value for a Windows child-process command line, safely.
+    .DESCRIPTION
+        Windows parses a backslash immediately before the closing quote as an ESCAPE, so "D:\"
+        reaches the child as  D:"  - which is not a legal path. That is why "Update only" failed
+        at step 0 with "Illegal characters in path" whenever the SDK folder was a drive root.
+
+        Doubling the trailing run of backslashes is the documented fix, and it is a no-op for
+        every path that does not end in one.
+    #>
+    param([string]$Value)
+    if ([string]::IsNullOrEmpty($Value)) { return '""' }
+    $trailing = [regex]::Match($Value, '\\*$').Value
+    return '"' + $Value + $trailing + '"'
+}
+
 function Build-Arguments {
     param([string]$Mode)
 
     $list = New-Object System.Collections.ArrayList
     [void]$list.Add('-NoProfile')
     [void]$list.Add('-ExecutionPolicy'); [void]$list.Add('Bypass')
-    [void]$list.Add('-File'); [void]$list.Add("`"$ConsoleScript`"")
-    [void]$list.Add('-SdkRoot'); [void]$list.Add("`"$script:SdkRoot`"")
+    [void]$list.Add('-File'); [void]$list.Add((Get-QuotedArg $ConsoleScript))
+    [void]$list.Add('-SdkRoot'); [void]$list.Add((Get-QuotedArg $script:SdkRoot))
 
     # Pass the resolved halves explicitly. Without these, a split extraction (engine in
     # one folder, project in another) hits the outside-the-root guard, which refuses under
     # -Unattended and reports "Ambiguous SDK layout".
-    if ($script:ResolvedEngine)  { [void]$list.Add('-EngineRoot');  [void]$list.Add("`"$script:ResolvedEngine`"") }
-    if ($script:ResolvedProject) { [void]$list.Add('-ProjectRoot'); [void]$list.Add("`"$script:ResolvedProject`"") }
+    if ($script:ResolvedEngine)  { [void]$list.Add('-EngineRoot');  [void]$list.Add((Get-QuotedArg $script:ResolvedEngine)) }
+    if ($script:ResolvedProject) { [void]$list.Add('-ProjectRoot'); [void]$list.Add((Get-QuotedArg $script:ResolvedProject)) }
 
     # The window collects every decision up front, so the child never needs to prompt.
     [void]$list.Add('-Unattended')
@@ -1657,7 +1675,7 @@ function Show-SetupChecklist {
                             'Auto-updates enabled', 'OK', 'Information') | Out-Null
                         Start-Process powershell.exe -ArgumentList @(
                             '-NoProfile','-ExecutionPolicy','Bypass',
-                            '-File', "`"$gui`"", '-SdkRoot', "`"$script:SdkRoot`"")
+                            '-File', (Get-QuotedArg $gui), '-SdkRoot', (Get-QuotedArg $script:SdkRoot))
                         $dialog.Close(); $window.Close()
                     }
                     else {
@@ -2095,7 +2113,7 @@ try {
                 # user already chose survives the restart.
                 Start-Process powershell.exe -ArgumentList @(
                     '-NoProfile', '-ExecutionPolicy', 'Bypass',
-                    '-File', "`"$PSCommandPath`"", '-SdkRoot', "`"$script:SdkRoot`"")
+                    '-File', (Get-QuotedArg $PSCommandPath), '-SdkRoot', (Get-QuotedArg $script:SdkRoot))
                 $window.Close()
             }
         }
