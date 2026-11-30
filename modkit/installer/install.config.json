@@ -3,7 +3,7 @@
 
   "_versionNote": "Installer version, shown in the window and the console banner. Bump it in the same commit as a user-visible change so a bug report names something specific.",
   "installer": {
-    "version": "1.2.1"
+    "version": "1.2.2"
   },
 
   "sdk": {
@@ -38,6 +38,18 @@
     "steamFolderName": "Drug Dealer Simulator 2",
     "paksRelativePath": "DrugDealerSimulator2\\Content\\Paks",
     "sentinelPak": "pakchunk0-Windows.utoc"
+  },
+
+  "_channelsNote": "One entry per Steam branch of the game that needs its own SDK, keyed by the branch's BetaKey from Steam's appmanifest. Cooked data is read by property position, so an engine and stub module made for one game build crash on another. When the game is on a listed branch (or -Channel names one), a FRESH SDK folder is filled from that entry's engine release and game-project branch instead of the public ones; an existing folder is never swapped. Beta engine builds are GitHub PRE-releases precisely so the public releases/latest never hands them to public-branch users.",
+  "channels": {
+    "community_ui_overhaul": {
+      "description": "Steam beta 'Current dev build with new UI', build 26966570",
+      "steamBuildId": "26966570",
+      "engineBranch": "BrandoCookedEditor-UE5.3.2-beta-community-ui-overhaul",
+      "engineReleaseApi": "https://api.github.com/repos/631Brando/UnrealEngine/releases/tags/experimental-8f370c58c235",
+      "projectRepo": "https://github.com/mifsopo1/DDS2_CookedEditorSDK_GameProject.git",
+      "projectBranch": "beta/community-ui-overhaul-26966570"
+    }
   },
 
   "_previousUrlsNote": "A plugin's previousUrls are addresses it used to be fetched from. A checkout whose origin is one of them is reported as moved and left exactly as it is, instead of failing to fetch on every run: MifBridge's original repo went private, and its free DDS2 edition is published at MifBridge-dds2 with a history of its own, so no fast-forward joins the two. A fork someone points origin at is not listed, so it keeps updating as before.",

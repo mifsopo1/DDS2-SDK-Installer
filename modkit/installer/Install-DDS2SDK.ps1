@@ -96,6 +96,14 @@
 .PARAMETER Unattended
     Never prompt; take the default answer to every question.
 
+.PARAMETER Channel
+    Which build of the game to set the SDK up for. Normally left out: the installer reads the
+    Steam branch your copy of the game is on and, if install.config.json has a matching entry
+    under "channels", fetches that branch's engine release and game project instead of the
+    public ones. Pass 'public' to force the public SDK, or a channel name to force that one.
+    A channel only changes what a FRESH SDK folder is filled with, so install a beta SDK into a
+    folder of its own, e.g. -SdkRoot D:\DDS2SDK-beta, and keep the public one as it is.
+
 .EXAMPLE
     .\Install-DDS2SDK.ps1
     Full setup with prompts.
@@ -132,7 +140,8 @@ param(
     [switch]$NoFetchTools,
     [switch]$UpdateOnly,
     [switch]$CheckOnly,
-    [switch]$Unattended
+    [switch]$Unattended,
+    [string]$Channel
 )
 
 $ErrorActionPreference = 'Stop'
@@ -166,6 +175,75 @@ if (-not (Test-Path -LiteralPath $ConfigPath)) {
 }
 $Config = (Get-Content -LiteralPath $ConfigPath -Raw) | ConvertFrom-Json
 
+# ---- game channel (Steam beta branches) -------------------------------------------
+# The SDK is tied to one build of the game: cooked data is read by property position, so an
+# engine and stub module made for one build crash on another. The community_ui_overhaul beta
+# proved it - the public SDK cannot open its Isla Sombra. A channel in install.config.json
+# names the engine release and game-project branch for one Steam branch; everything after
+# this point reads $Config, so overlaying those few values here is the whole switch. Public
+# users match no channel and nothing changes for them.
+#
+# Only what a FRESH folder gets is affected: step 2 fetches missing halves and never swaps
+# ones already there. That is deliberate - a beta SDK belongs in its own folder so the public
+# one keeps working - and the warnings below say so rather than half-converting an install.
+function Get-Dds2SteamBranch {
+    param([string]$AppId)
+    if (-not $AppId) { return $null }
+    if (-not (Test-Path -LiteralPath 'HKCU:\Software\Valve\Steam')) { return $null }
+    $steam = Get-ItemProperty -LiteralPath 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue
+    if ($null -eq $steam -or -not ($steam.PSObject.Properties.Name -contains 'SteamPath')) { return $null }
+    $libs = @((Join-Path $steam.SteamPath 'steamapps'))
+    $vdf = Join-Path $steam.SteamPath 'steamapps\libraryfolders.vdf'
+    if (Test-Path -LiteralPath $vdf) {
+        foreach ($line in (Get-Content -LiteralPath $vdf -ErrorAction SilentlyContinue)) {
+            if ($line -match '^\s*"path"\s+"(.+)"\s*$') { $libs += (Join-Path ($Matches[1] -replace '\\\\', '\') 'steamapps') }
+        }
+    }
+    foreach ($lib in ($libs | Select-Object -Unique)) {
+        $acf = Join-Path $lib "appmanifest_$AppId.acf"
+        if (-not (Test-Path -LiteralPath $acf)) { continue }
+        $text = Get-Content -LiteralPath $acf -Raw -ErrorAction SilentlyContinue
+        if (-not $text) { continue }
+        $betaKey = ''
+        if ($text -match '"BetaKey"\s+"([^"]*)"') { $betaKey = $Matches[1] }
+        $buildId = ''
+        if ($text -match '"buildid"\s+"([^"]*)"') { $buildId = $Matches[1] }
+        return [pscustomobject]@{ BetaKey = $betaKey; BuildId = $buildId; Manifest = $acf }
+    }
+    return $null
+}
+
+$ChannelName = $null
+$SteamBranch = $null
+$configChannels = $null
+if ($Config.PSObject.Properties.Name -contains 'channels') { $configChannels = $Config.channels }
+$appId = $null
+if ($Config.PSObject.Properties.Name -contains 'game' -and $Config.game.PSObject.Properties.Name -contains 'steamAppId') {
+    $appId = $Config.game.steamAppId
+}
+$SteamBranch = Get-Dds2SteamBranch -AppId $appId
+if ($Channel) {
+    if ($Channel -ne 'public') { $ChannelName = $Channel }
+}
+elseif ($SteamBranch -and $SteamBranch.BetaKey) {
+    $ChannelName = $SteamBranch.BetaKey
+}
+$ChannelEntry = $null
+if ($ChannelName -and $configChannels -and ($configChannels.PSObject.Properties.Name -contains $ChannelName)) {
+    $ChannelEntry = $configChannels.$ChannelName
+    foreach ($pair in @(
+            @('engineReleaseApi', 'engineDownload', 'releaseApi'),
+            @('engineReleaseApi', 'sdk', 'engineRepoApi'),
+            @('engineBranch', 'sdk', 'engineBranch'),
+            @('projectRepo', 'project', 'repo'),
+            @('projectBranch', 'project', 'branch'))) {
+        if ($ChannelEntry.PSObject.Properties.Name -contains $pair[0] -and $ChannelEntry.($pair[0]) -and
+            $Config.PSObject.Properties.Name -contains $pair[1]) {
+            $Config.($pair[1]).($pair[2]) = $ChannelEntry.($pair[0])
+        }
+    }
+}
+
 if (-not $SdkRoot) { $SdkRoot = Get-DefaultSdkRoot -StartPath $InstallerRoot -ProjectName $Config.sdk.projectName }
 
 # A caller that wrapped a trailing backslash in quotes breaks badly: Windows treats that
@@ -183,7 +261,19 @@ if ($SdkRoot) {
     if ($SdkRoot -match '^[A-Za-z]:$') { $SdkRoot = $SdkRoot + '\' }
 }
 
-$SdkRoot = (Resolve-Path -LiteralPath $SdkRoot).Path
+# A folder that does not exist yet is the normal case for a fresh install - including a second
+# SDK for a Steam beta channel, which the channel warning tells people to put in a new folder -
+# so create it rather than dying on Resolve-Path before the log even opens. A check-only run
+# changes nothing, so it carries on with the unresolved path instead.
+if (-not (Test-Path -LiteralPath $SdkRoot)) {
+    if ($CheckOnly) {
+        Write-Host "    $SdkRoot does not exist yet (a real run would create it)" -ForegroundColor Gray
+    }
+    else {
+        New-Item -ItemType Directory -Path $SdkRoot -Force | Out-Null
+    }
+}
+if (Test-Path -LiteralPath $SdkRoot) { $SdkRoot = (Resolve-Path -LiteralPath $SdkRoot).Path }
 
 $Stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
 $LogDir = Join-Path $InstallerRoot 'logs'
@@ -303,6 +393,29 @@ if ($FreeGB -ge 0) {
 # 2. Layout
 # ---------------------------------------------------------------------------------
 Write-Step 'Locating the SDK'
+
+# Say which game build this run is setting up for, before anything is fetched.
+if ($SteamBranch) {
+    $branchLabel = 'public'
+    if ($SteamBranch.BetaKey) { $branchLabel = $SteamBranch.BetaKey }
+    Write-Info "Game on Steam branch: $branchLabel (build $($SteamBranch.BuildId))"
+}
+if ($ChannelEntry) {
+    Write-Info "Setting up the SDK for the '$ChannelName' channel"
+    Write-Detail "engine  : $($Config.engineDownload.releaseApi)"
+    Write-Detail "project : $($Config.project.repo) ($($Config.project.branch))"
+    $existing = Get-SdkPresence -SdkRoot $SdkRoot
+    if ($existing.HasEngine -or $existing.HasProject) {
+        Write-Warn "$SdkRoot already holds an SDK, and this run will not swap it for the '$ChannelName' one"
+        Write-Detail 'Parts already there are kept as they are. To set up this channel, use a new folder:'
+        Write-Detail "Setup-DDS2SDK.bat -Console -SdkRoot D:\DDS2SDK-$ChannelName"
+    }
+}
+elseif ($ChannelName) {
+    Write-Warn "Your game is on the Steam branch '$ChannelName', which this SDK has no build for"
+    Write-Detail 'Cooked content from another game build can crash the editor (Isla Sombra first).'
+    Write-Detail 'Switch the game to the public branch in Steam (Properties > Betas > None), or check for a newer installer.'
+}
 
 # Fetch whatever is missing BEFORE looking for it, so someone who arrived with nothing but
 # the installer ends up with a working SDK instead of a prompt they cannot answer.

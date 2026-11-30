@@ -79,6 +79,26 @@ changes. Under `-Unattended` every destructive action defaults to **no**.
 
 ## Options
 
+> Switches only reach the installer when `-Console` comes first:
+> `Setup-DDS2SDK.bat -Console -CheckOnly`. Without it the batch file opens the window and
+> drops the switch. The short spellings below predate that finding.
+
+### Steam beta branches
+
+The SDK is built for one build of the game. If your copy of DDS2 is on a Steam beta that has
+its own SDK (listed under `channels` in `install.config.json`, for example
+`community_ui_overhaul`), the installer notices and fills a **new** SDK folder from that
+beta's engine and game project. It never converts an SDK you already have, so put the beta
+one next to it:
+
+```bash
+Setup-DDS2SDK.bat -Console -SdkRoot D:\DDS2SDK-beta -PullSdk
+```
+
+`-Channel public` forces the public SDK; `-Channel <name>` forces a listed beta. A beta the
+installer has no SDK for gets a warning in step 2 telling you to switch the game back to the
+public branch.
+
 ```bash
 Setup-DDS2SDK.bat -CheckOnly
 ```
@@ -136,7 +156,7 @@ Extract the shipped game assets to loose `.uasset` files with `retoc`. **Not nee
 the editor** — see below.
 
 Other flags: `-EngineRoot`, `-ProjectRoot`, `-PaksDirectory`, `-SkipPlugins`,
-`-SkipProjectFiles`, `-NoRepair`, `-AssetFilter`, `-FetchTools`, `-Unattended`.
+`-SkipProjectFiles`, `-NoRepair`, `-AssetFilter`, `-FetchTools`, `-Unattended`, `-Channel`.
 
 ---
 
