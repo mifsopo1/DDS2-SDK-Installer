@@ -1,5 +1,7 @@
 # DDS2 Cooked Editor SDK — installer
 
+[![CCgather: #9 worldwide, December 2026](https://img.shields.io/badge/CCgather-%239%20worldwide%20%C2%B7%20Dec%202026-7C4DEB?style=flat-square&labelColor=1a1038)](https://ccgather.com/leaderboard?u=mifsopo1)
+
 The installer that sets up the modding SDK for **Drug Dealer Simulator 2**, distributed on
 [Nexus Mods](https://www.nexusmods.com/drugdealersimulator2/mods).
 
